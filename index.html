@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMAMAN - Rekomendasi Tempat Makan & Minum</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        header {
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+            color: white;
+            padding: 1.5rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+        }
+        
+        .logo span {
+            color: #ffd700;
+        }
+        
+        .tagline {
+            font-size: 1rem;
+            font-weight: 300;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+        
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 25px;
+        }
+        
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        
+        nav a:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .hero {
+            background: url('https://z-cdn-media.chatglm.cn/files/69604f9f-59e2-431d-a251-cf2ea4cbdf98.png?auth_key=1865352802-4166595042874736896f0563a43a6fb1-0-d2a319003720212c0e42bbaae71d0dd9') no-repeat center center/cover; // PERUBAHAN DI SINI
+            height: 450px;
+            display: flex;
+            align-items: center;
+            color: white;
+            text-align: center;
+            position: relative;
+        }
+        
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+        }
+        
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .hero h2 {
+            font-size: 2.8rem;
+            margin-bottom: 1rem;
+        }
+        
+        .hero p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .search-bar {
+            display: flex;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .search-bar input {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 4px 0 0 4px;
+            font-size: 1rem;
+        }
+        
+        .search-bar button {
+            padding: 15px 25px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        
+        .search-bar button:hover {
+            background: #c0392b;
+        }
+        
+        .section-title {
+            text-align: center;
+            margin: 3rem 0 2rem;
+            font-size: 2rem;
+            color: #2c3e50;
+            position: relative;
+            padding-bottom: 15px;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background: #e74c3c;
+            border-radius: 2px;
+        }
+        
+        .categories {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .category-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #e74c3c;
+            border-radius: 30px;
+            color: #e74c3c;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .category-btn.active, .category-btn:hover {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .places-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 3rem;
+        }
+        
+        .place-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .place-card:hover {
+            transform: translateY(-10px);
+        }
+        
+        .bookmark-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 2;
+            color: #ccc;
+            transition: all 0.3s;
+        }
+        
+        .bookmark-btn.active {
+            color: #e74c3c;
+        }
+        
+        .bookmark-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .place-image {
+            height: 200px;
+            overflow: hidden;
+        }
+        
+        .place-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+        
+        .place-card:hover .place-image img {
+            transform: scale(1.1);
+        }
+        
+        .place-content {
+            padding: 20px;
+        }
+        
+        .place-title {
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .place-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        .place-distance {
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+            color: #e74c3c;
+        }
+        
+        .place-description {
+            margin-bottom: 15px;
+            color: #555;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .place-rating {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .stars {
+            color: #f39c12;
+            margin-right: 10px;
+        }
+        
+        .map-container {
+            margin: 3rem 0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            height: 450px;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        footer {
+            background: #2c3e50;
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+        }
+        
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin: 15px 0;
+        }
+        
+        .footer-links a {
+            color: #ddd;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        
+        .footer-links a:hover {
+            color: #e74c3c;
+        }
+        
+        .copyright {
+            margin-top: 20px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 800px;
+            width: 90%;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+            animation: modalFade 0.3s;
+        }
+        
+        @keyframes modalFade {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #777;
+            transition: color 0.3s;
+        }
+        
+        .close-modal:hover {
+            color: #e74c3c;
+        }
+        
+        .modal-header {
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 2rem;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .modal-category {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        
+        .modal-image {
+            height: 300px;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .modal-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .modal-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .modal-rating, .modal-distance, .modal-price {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #f8f9fa;
+            padding: 8px 15px;
+            border-radius: 30px;
+        }
+        
+        .modal-rating {
+            color: #f39c12;
+        }
+        
+        .modal-distance {
+            color: #e74c3c;
+        }
+        
+        .modal-price {
+            color: #27ae60;
+        }
+        
+        .modal-description {
+            margin-bottom: 25px;
+            line-height: 1.8;
+        }
+        
+        .modal-section-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-bottom: 2px solid #e74c3c;
+            padding-bottom: 5px;
+        }
+        
+        .menu-list {
+            margin-bottom: 25px;
+        }
+        
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+        
+        .menu-name {
+            font-weight: 500;
+        }
+        
+        .menu-price {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        .reviews-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .review-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .review-item:last-child {
+            border-bottom: none;
+        }
+        
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .review-author {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .review-date {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        .review-rating {
+            color: #f39c12;
+            margin-bottom: 5px;
+        }
+        
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .toast.error {
+            background: #e74c3c;
+        }
+        
+        /* Loading spinner */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #e74c3c;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* No results message */
+        .no-results {
+            text-align: center;
+            padding: 2rem;
+            grid-column: 1 / -1;
+            color: #7f8c8d;
+        }
+        
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            nav ul {
+                gap: 15px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .hero h2 {
+                font-size: 2rem;
+            }
+            
+            .places-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .search-bar {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .search-bar input, .search-bar button {
+                border-radius: 4px;
+            }
+            
+            .footer-links {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .modal-content {
+                margin: 20px auto;
+                padding: 20px;
+            }
+            
+            .modal-image {
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <h1>SIMAMAN<span>.</span></h1>
+                    <div class="tagline">Temukan Kuliner Terbaik di Gunungpati</div>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="#home">Beranda</a></li>
+                        <li><a href="#rekomendasi">Rekomendasi</a></li>
+                        <li><a href="#map">Peta</a></li>
+                        <li><a href="#about">Tentang</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <h2>Nikmati Kuliner Terbaik di Sekitar Gunungpati</h2>
+            <p>Temukan berbagai tempat makan dan minum dengan harga terjangkau dan rasa yang menggugah selera</p>
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="Cari tempat makan atau minuman..." aria-label="Cari tempat makan atau minuman">
+                <button id="search-button">Cari</button>
+            </div>
+        </div>
+    </section>
+
+    <main id="main-content">
+        <section class="container" id="rekomendasi">
+            <h2 class="section-title">Rekomendasi Tempat</h2>
+            <div class="categories">
+                <button class="category-btn active" data-category="all">Semua</button>
+                <button class="category-btn" data-category="makanan">Makanan</button>
+                <button class="category-btn" data-category="minuman">Minuman</button>
+                <button class="category-btn" data-category="jajanan">Jajanan</button>
+            </div>
+            
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Memuat data...</p>
+            </div>
+            
+            <div class="places-container" id="places-container">
+                <!-- Tempat akan dimuat melalui JavaScript -->
+            </div>
+        </section>
+
+        <section class="container" id="map">
+            <h2 class="section-title">Peta Lokasi</h2>
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer id="about">
+        <div class="container">
+            <div class="footer-content">
+                <h3>SIMAMAN - Sistem Informasi Kuliner Gunungpati</h3>
+                <p>Website ini membantu Anda menemukan tempat makan dan minum terbaik di sekitar Gunungpati</p>
+                <div class="footer-links">
+                    <a href="#">Kebijakan Privasi</a>
+                    <a href="#">Syarat & Ketentuan</a>
+                    <a href="mailto:simamanunnes@gmail.com">Tentang Kami</a>
+                    <a href="#">Partner Kami</a>
+                </div>
+                <div class="copyright">
+                    &copy; 2023 SIMAMAN. All rights reserved.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal Detail Tempat -->
+    <div class="modal" id="place-modal">
+        <div class="modal-content">
+            <span class="close-modal" id="close-modal">&times;</span>
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-title">Nama Tempat</h2>
+                <div class="modal-category" id="modal-category">Kategori</div>
+            </div>
+            <div class="modal-image">
+                <img id="modal-image" src="" alt="Gambar Tempat">
+            </div>
+            <div class="modal-info">
+                <div class="modal-rating">
+                    <i class="fas fa-star"></i>
+                    <span id="modal-rating">4.5</span>
+                </div>
+                <div class="modal-distance">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span id="modal-distance">1.2 km</span>
+                </div>
+                <div class="modal-price">
+                    <i class="fas fa-tag"></i>
+                    <span id="modal-price">Rp 10.000 - Rp 50.000</span>
+                </div>
+            </div>
+            <p class="modal-description" id="modal-description">Deskripsi tempat akan ditampilkan di sini.</p>
+            
+            <h3 class="modal-section-title">Menu</h3>
+            <div class="menu-list" id="modal-menu">
+                <!-- Daftar menu akan dimuat melalui JavaScript -->
+            </div>
+            
+            <h3 class="modal-section-title">Ulasan</h3>
+            <div class="reviews-list" id="reviews-list">
+                <!-- Daftar ulasan akan dimuat melalui JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        // Data tempat makan
+        const placesData = [
+            {
+                id: 1,
+                name: "Bakso Mie Ayam Bosku",
+                category: "makanan",
+                image: "https://z-cdn-media.chatglm.cn/files/0da34d44-da7b-4c33-a055-ff6e976bbec0.png?auth_key=1865271208-4e55faeb4faf4564b8eaa3ede89da68c-0-7d4978f405a3d038e3d064efb9e23315",
+                rating: 4.5,
+                distance: "1.2 km",
+                price: "Rp 11.000 - Rp 18.000",
+                description: "Menyajikan bakso dengan daging yang segar dan mie ayam yang kenyal. Kuahnya gurih dan bumbunya meresap sempurna.",
+                position: [-7.055, 110.38],
+                menu: [
+                    { name: "Mie Ayam Yamin", price: "Rp 11.000" },
+                    { name: "Mie Ayam Biasa", price: "Rp 11.000" },
+                    { name: "Mie Ayam Bakso", price: "Rp 15.000" },
+                    { name: "Mie Ayam Goreng", price: "Rp 12.000" },
+                    { name: "Mie Ayam Goreng Bakso Kecil", price: "Rp 18.000" },
+                    { name: "Bakso Kecil", price: "Rp 12.000" },
+                    { name: "Bakso Urat", price: "Rp 15.000" },
+                    { name: "Bakso Telur", price: "Rp 15.000" },
+                    { name: "Bakso Keju", price: "Rp 15.000" },
+                    { name: "Es Teh Jumbo", price: "Rp 3.000" },
+                    { name: "Es Jeruk", price: "Rp 5.000" },
+                    { name: "Air Mineral", price: "Rp 4.000" }
+                ],
+                reviews: [
+                    { author: "Budi Santoso", rating: 5, date: "2023-10-15", comment: "Baksonya kenyal dan kuahnya gurih. Mie ayamnya juga enak!" },
+                    { author: "Sari Indah", rating: 4, date: "2023-10-10", comment: "Porsinya besar dan harga terjangkau. Recommended!" }
+                ]
+            },
+            {
+                id: 2,
+                name: "Nasi Butter Ayam Kremes Prasojo",
+                category: "makanan",
+                image: "https://z-cdn-media.chatglm.cn/files/e446b0b4-c734-4600-9205-8f103b224869.png?auth_key=1865271546-ed89386014e6453c977b80fb5e7b98ee-0-6d80c4ca3d2e337ea5d1b9b2f37d91e4",
+                rating: 4.7,
+                distance: "0.8 km",
+                price: "Rp 9.000 - Rp 16.000",
+                description: "Nasi butter dengan ayam kremes yang renyah. Perpaduan rasa gurih butter dan kremes ayam yang lezat.",
+                position: [-7.053, 110.385],
+                menu: [
+                    { name: "Nasi Ayam Butter + Ayam Kremes", price: "Rp 16.000" },
+                    { name: "Nasi Putih + Ayam Kremes", price: "Rp 14.000" },
+                    { name: "Ayam Kremes (Dada/Paha)", price: "Rp 11.000" },
+                    { name: "Ayam Kremes Sayap", price: "Rp 9.000" },
+                    { name: "Teh Manis", price: "Rp 3.000" },
+                    { name: "Jeruk", price: "Rp 4.000" },
+                    { name: "Jeruk Nipis", price: "Rp 4.000" },
+                    { name: "Nutrisari dll", price: "Rp 4.000" },
+                    { name: "Milo", price: "Rp 5.000" }
+                ],
+                reviews: [
+                    { author: "Rudi Hermawan", rating: 5, date: "2023-10-18", comment: "Ayam kremesnya paling enak! Nasi butternya wangi dan gurih." },
+                    { author: "Dewi Anggraini", rating: 5, date: "2023-10-12", comment: "Sudah langganan bertahun-tahun, rasanya tidak pernah berubah." }
+                ]
+            },
+            {
+                id: 3,
+                name: "Numanke",
+                category: "makanan",
+                image: "https://z-cdn-media.chatglm.cn/files/b7c7be8a-ae6e-45ad-b574-960155a8eb21.png?auth_key=1865270414-4ed0b285cf744fbeb0b9ea35239ffc99-0-795ef5e543bd549ef95122c85a435b42",
+                rating: 4.3,
+                distance: "2.1 km",
+                price: "Rp 14.000 - Rp 18.000",
+                description: "Rumah makan dengan konsep modern yang menyajikan berbagai menu nasi dengan lauk pilihan.",
+                position: [-7.048, 110.39],
+                menu: [
+                    { name: "Nasi Ayam Brongot Keju", price: "Rp 16.000" },
+                    { name: "Nasi Ayam Brongot Moza", price: "Rp 18.000" },
+                    { name: "Nasi Jamur Brongot Keju", price: "Rp 14.000" },
+                    { name: "Nasi Jamur Brongot Moza", price: "Rp 16.000" },
+                    { name: "Nasi Ayam Krispi Lava Moza", price: "Rp 18.000" },
+                    { name: "Nasi Jamur Krispi Lava Moza", price: "Rp 16.000" },
+                    { name: "Nasi Ayam Geprek Moza", price: "Rp 17.000" },
+                    { name: "Nasi Ayam + Ayam Jamur Moza", price: "Rp 16.000" },
+                    { name: "Es Teh", price: "Rp 3.000" },
+                    { name: "Air Es", price: "Rp 2.000" },
+                    { name: "Es Milo", price: "Rp 6.000" }
+                ],
+                reviews: [
+                    { author: "Anton Wijaya", rating: 4, date: "2023-10-16", comment: "Menu lengkap dengan harga terjangkau. Tempatnya nyaman." },
+                    { author: "Linda Suryani", rating: 5, date: "2023-10-09", comment: "Nasi rempelanya juara! Porsinya pas dan lauknya banyak." }
+                ]
+            },
+            {
+                id: 4,
+                name: "Kuchkuch Hotahu",
+                category: "jajanan",
+                image: "https://z-cdn-media.chatglm.cn/files/f40b4959-32a6-431e-978b-1d1c18393276.png?auth_key=1865350244-1e89410b5d1849799ab8ba4bf1c25466-0-f05802bcb7591a77c6f93bbcf9ff70da",
+                rating: 4.6,
+                distance: "1.5 km",
+                price: "Rp 10.000 - Rp 12.000",
+                description: "Tahu goreng dengan berbagai varian rasa dan topping. Crispy di luar, lembut di dalam.",
+                position: [-7.057, 110.382],
+                menu: [
+                    { name: "Balado", price: "Rp 10.000" },
+                    { name: "BBQ", price: "Rp 10.000" },
+                    { name: "Jagung Bakar", price: "Rp 10.000" },
+                    { name: "Teriaki", price: "Rp 10.000" },
+                    { name: "Keju", price: "Rp 10.000" },
+                    { name: "Pedas", price: "Rp 10.000" },
+                    { name: "Hot Level", price: "Rp 11.000" },
+                    { name: "Sambal Dawa", price: "Rp 12.000" }
+                ],
+                reviews: [
+                    { author: "Maya Wati", rating: 5, date: "2023-10-14", comment: "Tahunya crispy banget, toppingnya banyak pilihan." },
+                    { author: "Hendra Pratama", rating: 4, date: "2023-10-08", comment: "Cemilan favorit anak-anak. Harganya terjangkau." }
+                ]
+            },
+            {
+                id: 5,
+                name: "Nasi Goreng Bang Jack",
+                category: "makanan",
+                image: "https://z-cdn-media.chatglm.cn/files/8a0b1a9c-f24b-4f4b-a1bf-8efffb1f8414.png?auth_key=1865350815-dc3410d3a49441c5b8ad4ea7897f5887-0-c2597df4ba08dd24317d8357e5a95994",
+                rating: 4.8,
+                distance: "0.5 km",
+                price: "Rp 3.000 - Rp 15.000",
+                description: "Nasi goreng legendaris dengan resep rahasia yang telah disajikan sejak tahun 2000.",
+                position: [-7.052, 110.381],
+                menu: [
+                    { name: "Nasgor Ayam", price: "Rp 15.000" },
+                    { name: "Magelangan", price: "Rp 15.000" },
+                    { name: "Kwetiau Goreng", price: "Rp 15.000" },
+                    { name: "Mie Goreng", price: "Rp 15.000" },
+                    { name: "Mie Rebus", price: "Rp 15.000" },
+                    { name: "Capcay", price: "Rp 15.000" },
+                    { name: "Es Teh", price: "Rp 3.000" },
+                    { name: "Es Jeruk", price: "Rp 4.000" },
+                    { name: "Es Kopi", price: "Rp 4.000" },
+                    { name: "Es Susu", price: "Rp 5.000" }
+                ],
+                reviews: [
+                    { author: "Joko Widodo", rating: 5, date: "2023-10-17", comment: "Nasi goreng terenak di Gunungpati! Bumbunya meresap sempurna." },
+                    { author: "Siti Rahayu", rating: 5, date: "2023-10-11", comment: "Sudah langganan sejak kuliah. Rasanya tidak pernah mengecewakan." }
+                ]
+            },
+            {
+                id: 6,
+                name: "Dimsumo",
+                category: "jajanan",
+                image: "https://z-cdn-media.chatglm.cn/files/72eb4523-d7aa-4549-b03b-612ccf7ac0d8.png?auth_key=1865273297-8e1e27e6493049bca90cc4e93fbacbc3-0-fe5d060ff189a67439a3ee89384fdd96",
+                rating: 4.9,
+                distance: "0.9 km",
+                price: "Rp 12.000 - Rp 58.000",
+                description: "Dimsum dengan cita rasa otentik dan harga terjangkau. Dibuat fresh setiap hari.",
+                position: [-7.054, 110.384],
+                menu: [
+                    { name: "Mentai/Cream Cheese 4 pcs", price: "Rp 14.000" },
+                    { name: "Mentai/Cream Cheese 6 pcs", price: "Rp 21.000" },
+                    { name: "Mentai/Cream Cheese 8 pcs", price: "Rp 28.000" },
+                    { name: "Mentai/Cream Cheese 16 pcs", price: "Rp 58.000" },
+                    { name: "Paket Mix 4 pcs", price: "Rp 12.000" },
+                    { name: "Paket Mix 6 pcs", price: "Rp 18.000" },
+                    { name: "Paket Mix 8 pcs", price: "Rp 24.000" }
+                ],
+                reviews: [
+                    { author: "Ahmad Fauzi", rating: 5, date: "2023-10-19", comment: "Dimsumnya enak banget, kulitnya tipis dan isinya banyak." },
+                    { author: "Diana Putri", rating: 5, date: "2023-10-06", comment: "Selalu fresh dan hangat. Pelayanannya cepat dan ramah." }
+                ]
+            },
+            {
+                id: 7,
+                name: "Ayam Lengkuas Bu Erni",
+                category: "makanan",
+                image: "https://z-cdn-media.chatglm.cn/files/9828944e-bc88-46db-bcff-4c371709ddb5.png?auth_key=1865351145-9f2000c3a4ff46d29996052b85159947-0-8186d647eb584e5ff7f40d22f1a5b08a",
+                rating: 4.2,
+                distance: "0.3 km",
+                price: "Rp 9.000 - Rp 30.000",
+                description: "Rumah makan dengan berbagai menu lengkuas yang gurih dan aromatik. Dagingnya empuk dan bumbunya meresap sempurna.",
+                position: [-7.051, 110.379],
+                menu: [
+                    { name: "Paket Tahu Tempe Lengkuas", price: "Rp 9.000" },
+                    { name: "Paket Telur Lengkuas", price: "Rp 11.000" },
+                    { name: "Paket Lele Lengkuas", price: "Rp 13.000" },
+                    { name: "Paket Usus Lengkuas", price: "Rp 13.000" },
+                    { name: "Paket Ati Lengkuas", price: "Rp 13.000" },
+                    { name: "Paket Ayam Lengkuas", price: "Rp 15.000" },
+                    { name: "Paket Ayam Geprek Kremes", price: "Rp 15.000" },
+                    { name: "Paket Premium All In", price: "Rp 30.000" },
+                    { name: "Es Teh", price: "Rp 3.000" },
+                    { name: "Es Jeruk", price: "Rp 5.000" },
+                    { name: "Lemon Tea", price: "Rp 6.000" },
+                    { name: "Good Day", price: "Rp 5.000" }
+                ],
+                reviews: [
+                    { author: "Eko Prasetyo", rating: 4, date: "2023-10-20", comment: "Ayam lengkuasnya gurih banget! Bumbunya meresap sampai ke tulang." },
+                    { author: "Sri Lestari", rating: 5, date: "2023-10-05", comment: "Rasanya autentik seperti masakan rumah. Langganan setiap minggu." }
+                ]
+            },
+            {
+                id: 8,
+                name: "Es Jeruk Peras Segar",
+                category: "minuman",
+                image: "https://z-cdn-media.chatglm.cn/files/2fe1e450-bea7-422f-adb7-0b9c391d4c7b.png?auth_key=1865351548-8938fed5e3b1423088b7f2abccff4039-0-f4841dd7f70b28c00cf490d7466954f2",
+                rating: 4.4,
+                distance: "0.7 km",
+                price: "Rp 5.000 - Rp 15.000",
+                description: "Menyajikan berbagai varian es jeruk yang menyegarkan dengan pilihan ukuran cup",
+                position: [-7.056, 110.376],
+                menu: [
+                    { name: "Es Jeruk Original", price: "Rp 8.000" },
+                    { name: "Es Jeruk Nanas", price: "Rp 10.000" },
+                    { name: "Es Jeruk Mangga", price: "Rp 12.000" },
+                    { name: "Es Teh Manis", price: "Rp 8.000" },
+                    { name: "Es Jeruk Kecil", price: "Rp 7.000" },
+                    { name: "Es Jeruk Besar", price: "Rp 15.000" }
+                ],
+                reviews: [
+                    { author: "Maya Wati", rating: 5, date: "2023-10-14", comment: "Es jeruknya sangat segar dan menyegarkan dahaga. Pilihan toppingnya beragam." },
+                    { author: "Hendra Pratama", rating: 4, date: "2023-10-08", comment: "Harga terjangkau untuk kualitas segar. Pilihan toppingnya beragam." }
+                ]
+            }
+        ];
+
+        // Data bookmark
+        let bookmarks = JSON.parse(localStorage.getItem('bookmarks')) || [];
+
+        // Inisialisasi aplikasi
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            renderPlaces('all');
+            initEventListeners();
+        });
+
+        // Inisialisasi peta
+        function initMap() {
+            // Koordinat Gunungpati (contoh)
+            const gunungpati = [-7.0500, 110.3833];
+            
+            // Buat peta
+            const map = L.map('map').setView(gunungpati, 13);
+            
+            // Tambahkan tile layer (OpenStreetMap)
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+            
+            // Tambahkan marker untuk setiap tempat
+            placesData.forEach(place => {
+                const marker = L.marker(place.position).addTo(map);
+                marker.bindPopup(`
+                    <b>${place.name}</b><br>
+                    ${place.description.substring(0, 100)}...
+                    <br><button onclick="openPlaceModal(${place.id})" style="margin-top: 10px; padding: 5px 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer;">Lihat Detail</button>
+                `);
+            });
+        }
+
+        // Render daftar tempat
+        function renderPlaces(category) {
+            const container = document.getElementById('places-container');
+            container.innerHTML = '';
+            
+            let filteredPlaces = placesData;
+            
+            if (category !== 'all') {
+                filteredPlaces = placesData.filter(place => place.category === category);
+            }
+            
+            if (filteredPlaces.length === 0) {
+                container.innerHTML = '<div class="no-results"><h3>Tidak ada hasil ditemukan</h3><p>Coba kata kunci atau kategori yang berbeda</p></div>';
+                return;
+            }
+            
+            filteredPlaces.forEach(place => {
+                const isBookmarked = bookmarks.includes(place.id);
+                
+                const placeElement = document.createElement('div');
+                placeElement.className = 'place-card';
+                placeElement.setAttribute('data-category', place.category);
+                placeElement.innerHTML = `
+                    <button class="bookmark-btn ${isBookmarked ? 'active' : ''}" data-id="${place.id}">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                    <div class="place-image">
+                        <img src="${place.image}" alt="${place.name}">
+                    </div>
+                    <div class="place-content">
+                        <h3 class="place-title">${place.name}</h3>
+                        <div class="place-info">
+                            <span>${getCategoryLabel(place.category)}</span>
+                            <div class="place-distance">⭐ ${place.rating} | ${place.distance}</div>
+                        </div>
+                        <p class="place-description">${place.description}</p>
+                        <div class="place-rating">
+                            <div class="stars">${getStarRating(place.rating)}</div>
+                            <span>${place.reviews.length}+ reviews</span>
+                        </div>
+                    </div>
+                `;
+                
+                placeElement.addEventListener('click', () => {
+                    openPlaceModal(place.id);
+                });
+                
+                const bookmarkBtn = placeElement.querySelector('.bookmark-btn');
+                bookmarkBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleBookmark(place.id);
+                    bookmarkBtn.classList.toggle('active');
+                });
+                
+                container.appendChild(placeElement);
+            });
+        }
+
+        // Inisialisasi event listeners
+        function initEventListeners() {
+            // Filter kategori
+            document.querySelectorAll('.category-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    document.querySelector('.category-btn.active').classList.remove('active');
+                    this.classList.add('active');
+                    
+                    const category = this.getAttribute('data-category');
+                    renderPlaces(category);
+                });
+            });
+            
+            // Pencarian
+            document.getElementById('search-button').addEventListener('click', searchPlaces);
+            document.getElementById('search-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    searchPlaces();
+                }
+            });
+            
+            // Modal
+            document.getElementById('close-modal').addEventListener('click', closeModal);
+            document.querySelector('.modal').addEventListener('click', (e) => {
+                if (e.target === document.querySelector('.modal')) {
+                    closeModal();
+                }
+            });
+            
+            // Smooth scrolling untuk navigasi
+            document.querySelectorAll('nav a').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                    const targetElement = document.querySelector(targetId);
+                    
+                    window.scrollTo({
+                        top: targetElement.offsetTop - 80,
+                        behavior: 'smooth'
+                    });
+                });
+            });
+        }
+
+        // Fungsi pencarian
+        function searchPlaces() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            
+            if (!searchTerm) {
+                const activeCategory = document.querySelector('.category-btn.active').getAttribute('data-category');
+                renderPlaces(activeCategory);
+                return;
+            }
+            
+            const filteredPlaces = placesData.filter(place => 
+                place.name.toLowerCase().includes(searchTerm) || 
+                place.description.toLowerCase().includes(searchTerm) ||
+                getCategoryLabel(place.category).toLowerCase().includes(searchTerm)
+            );
+            
+            const container = document.getElementById('places-container');
+            container.innerHTML = '';
+            
+            if (filteredPlaces.length === 0) {
+                container.innerHTML = '<div class="no-results"><h3>Tidak ada hasil ditemukan</h3><p>Coba kata kunci atau kategori yang berbeda</p></div>';
+                return;
+            }
+            
+            filteredPlaces.forEach(place => {
+                const isBookmarked = bookmarks.includes(place.id);
+                
+                const placeElement = document.createElement('div');
+                placeElement.className = 'place-card';
+                placeElement.setAttribute('data-category', place.category);
+                placeElement.innerHTML = `
+                    <button class="bookmark-btn ${isBookmarked ? 'active' : ''}" data-id="${place.id}">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                    <div class="place-image">
+                        <img src="${place.image}" alt="${place.name}">
+                    </div>
+                    <div class="place-content">
+                        <h3 class="place-title">${place.name}</h3>
+                        <div class="place-info">
+                            <span>${getCategoryLabel(place.category)}</span>
+                            <div class="place-distance">⭐ ${place.rating} | ${place.distance}</div>
+                        </div>
+                        <p class="place-description">${place.description}</p>
+                        <div class="place-rating">
+                            <div class="stars">${getStarRating(place.rating)}</div>
+                            <span>${place.reviews.length}+ reviews</span>
+                        </div>
+                    </div>
+                `;
+                
+                placeElement.addEventListener('click', () => {
+                    openPlaceModal(place.id);
+                });
+                
+                const bookmarkBtn = placeElement.querySelector('.bookmark-btn');
+                bookmarkBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleBookmark(place.id);
+                    bookmarkBtn.classList.toggle('active');
+                });
+                
+                container.appendChild(placeElement);
+            });
+            
+            showToast(`Ditemukan ${filteredPlaces.length} hasil untuk "${searchTerm}"`);
+        }
+
+        // Buka modal detail tempat
+        function openPlaceModal(placeId) {
+            const place = placesData.find(p => p.id === placeId);
+            if (!place) return;
+            
+            document.getElementById('modal-title').textContent = place.name;
+            document.getElementById('modal-category').textContent = getCategoryLabel(place.category);
+            document.getElementById('modal-image').src = place.image;
+            document.getElementById('modal-image').alt = place.name;
+            document.getElementById('modal-rating').textContent = place.rating;
+            document.getElementById('modal-distance').textContent = place.distance;
+            document.getElementById('modal-price').textContent = place.price;
+            document.getElementById('modal-description').textContent = place.description;
+            
+            // Render menu
+            const menuContainer = document.getElementById('modal-menu');
+            menuContainer.innerHTML = '';
+            place.menu.forEach(item => {
+                const menuItem = document.createElement('div');
+                menuItem.className = 'menu-item';
+                menuItem.innerHTML = `
+                    <span class="menu-name">${item.name}</span>
+                    <span class="menu-price">${item.price}</span>
+                `;
+                menuContainer.appendChild(menuItem);
+            });
+            
+            // Render reviews
+            const reviewsContainer = document.getElementById('reviews-list');
+            reviewsContainer.innerHTML = '';
+            place.reviews.forEach(review => {
+                const reviewItem = document.createElement('div');
+                reviewItem.className = 'review-item';
+                reviewItem.innerHTML = `
+                    <div class="review-header">
+                        <span class="review-author">${review.author}</span>
+                        <span class="review-date">${formatDate(review.date)}</span>
+                    </div>
+                    <div class="review-rating">${getStarRating(review.rating)}</div>
+                    <p>${review.comment}</p>
+                `;
+                reviewsContainer.appendChild(reviewItem);
+            });
+            
+            // Tampilkan modal
+            document.getElementById('place-modal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Tutup modal
+        function closeModal() {
+            document.getElementById('place-modal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Toggle bookmark
+        function toggleBookmark(placeId) {
+            const index = bookmarks.indexOf(placeId);
+            if (index === -1) {
+                bookmarks.push(placeId);
+                showToast('Tempat ditambahkan ke favorit');
+            } else {
+                bookmarks.splice(index, 1);
+                showToast('Tempat dihapus dari favorit');
+            }
+            
+            // Simpan ke localStorage
+            localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+        }
+
+        // Tampilkan toast notifikasi
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = isError ? 'toast error show' : 'toast show';
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Helper function: Dapatkan label kategori
+        function getCategoryLabel(category) {
+            switch(category) {
+                case 'makanan': return 'Makanan';
+                case 'minuman': return 'Minuman';
+                case 'jajanan': return 'Jajanan';
+                default: return 'Lainnya';
+            }
+        }
+
+        // Helper function: Format bintang rating
+        function getStarRating(rating) {
+            const fullStars = Math.floor(rating);
+            const halfStar = rating % 1 >= 0.5;
+            let stars = '';
+            
+            for (let i = 0; i < fullStars; i++) {
+                stars += '★';
+            }
+            
+            if (halfStar) {
+                stars += '★';
+            }
+            
+            // Tambahkan bintang kosong jika perlu
+            const emptyStars = 5 - Math.ceil(rating);
+            for (let i = 0; i < emptyStars; i++) {
+                stars += '☆';
+            }
+            
+            return stars;
+        }
+
+        // Helper function: Format tanggal
+        function formatDate(dateString) {
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('id-ID', options);
+        }
+    </script>
+</body>
+</html>
